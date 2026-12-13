@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f1ea">
+  <title>mRNA–LNP Mixer</title>
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Dual syringe pump</p>
+        <h1>mRNA–LNP Mixer</h1>
+      </div>
+      <div id="connection-status" class="status-chip is-connecting" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Connecting…</span>
+      </div>
+    </header>
+
+    <section class="control-strip" aria-label="Pump control">
+      <div class="control-text">
+        <span id="controller-label" class="owner-label">State pending</span>
+        <p id="message" class="message" role="status" aria-live="polite">Waiting for controller state.</p>
+      </div>
+      <button id="claim-control-btn" class="button button-secondary" type="button" disabled>Take control</button>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Pump controls">
+      <button id="tab-position" class="tab is-selected" role="tab" aria-selected="true" aria-controls="pane-position" data-tab="position">Position</button>
+      <button id="tab-setup" class="tab" role="tab" aria-selected="false" aria-controls="pane-setup" data-tab="setup">Setup</button>
+      <button id="tab-run" class="tab" role="tab" aria-selected="false" aria-controls="pane-run" data-tab="run">Run</button>
+    </nav>
+
+    <section id="pane-position" class="pane is-active" role="tabpanel" aria-labelledby="tab-position">
+      <div class="pane-heading">
+        <div>
+          <h2>Position</h2>
+          <p>Hold a control only while observing the pump.</p>
+        </div>
+      </div>
+
+      <div class="pump-picker" aria-label="Select pump">
+        <button class="pump-select is-selected" type="button" data-pump="1" aria-pressed="true">
+          <span>Lipid</span><small>Pump 1</small>
+        </button>
+        <button class="pump-select" type="button" data-pump="2" aria-pressed="false">
+          <span>mRNA</span><small>Pump 2</small>
+        </button>
+      </div>
+
+      <article id="selected-pump-card" class="position-card">
+        <div class="position-summary">
+          <div>
+            <p id="selected-pump-name" class="side-name">Lipid side · Pump 1</p>
+            <p id="position-value" class="position-value">— mm</p>
+            <p id="zero-status" class="zero-status">Zero status unknown</p>
+          </div>
+          <button id="set-zero-btn" class="button button-secondary" type="button" disabled>Set zero</button>
+        </div>
+        <div id="jog-controls" class="jog-grid" aria-label="Lipid side hold controls">
+          <button id="jog-back-fast" class="button jog jog-back" type="button" data-direction="back" data-speed="3200" disabled><span>Fast retract</span><small>Hold</small></button>
+          <button id="jog-back-slow" class="button jog jog-back" type="button" data-direction="back" data-speed="1600" disabled><span>Retract</span><small>Hold</small></button>
+          <button id="jog-forward-slow" class="button jog jog-forward" type="button" data-direction="forward" data-speed="1600" disabled><span>Advance</span><small>Hold</small></button>
+          <button id="jog-forward-fast" class="button jog jog-forward" type="button" data-direction="forward" data-speed="3200" disabled><span>Fast advance</span><small>Hold</small></button>
+        </div>
+        <p class="safety-note">Estimated position only. Mechanical travel and reference remain unverified.</p>
+      </article>
+    </section>
+
+    <section id="pane-setup" class="pane" role="tabpanel" aria-labelledby="tab-setup" hidden>
+      <div class="pane-heading">
+        <div>
+          <h2>Setup</h2>
+          <p>Choose the syringe before a run.</p>
+        </div>
+      </div>
+
+      <details class="settings" open>
+        <summary>Syringe settings</summary>
+        <div class="settings-body pump-settings-grid">
+          <fieldset>
+            <legend>Lipid · Pump 1</legend>
+            <label for="syringe1-brand">Make</label>
+            <select id="syringe1-brand">
+              <option value="BD">BD Plastic</option>
+              <option value="Omnifix">Omnifix/HSW</option>
+            </select>
+            <label for="syringe1-size">Volume</label>
+            <select id="syringe1-size">
+              <option value="1">1 mL</option><option value="3">3 mL</option><option value="5">5 mL</option><option value="10" selected>10 mL</option><option value="20">20 mL</option><option value="30">30 mL</option><option value="60">60 mL</option>
+            </select>
+          </fieldset>
+          <fieldset>
+            <legend>mRNA · Pump 2</legend>
+            <label for="syringe2-brand">Make</label>
+            <select id="syringe2-brand">
+              <option value="BD">BD Plastic</option>
+              <option value="Omnifix">Omnifix/HSW</option>
+            </select>
+            <label for="syringe2-size">Volume</label>
+            <select id="syringe2-size">
+              <option value="1">1 mL</option><option value="3">3 mL</option><option value="5">5 mL</option><option value="10" selected>10 mL</option><option value="20">20 mL</option><option value="30">30 mL</option><option value="60">60 mL</option>
+            </select>
+          </fieldset>
+        </div>
+      </details>
+
+      <details class="settings">
+        <summary>Calibration factor <span class="muted">(unverified)</span></summary>
+        <div class="settings-body calibration-row">
+          <p id="calibration-summary" class="calibration-summary">Select a pump to view its firmware calibration.</p>
+          <label for="calibration-factor">Factor (0.5–2.0)</label>
+          <div class="inline-control">
+            <input id="calibration-factor" type="number" inputmode="decimal" min="0.5" max="2" step="0.01" value="1">
+            <button id="save-calibration-btn" class="button button-secondary" type="button" disabled>Save</button>
+          </div>
+          <p class="safety-note">Store only a measured factor; this does not establish mechanical limits.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="pane-run" class="pane" role="tabpanel" aria-labelledby="tab-run" hidden>
+      <div class="pane-heading">
+        <div>
+          <h2>Run</h2>
+          <p>Both pumps must be zeroed by the controller.</p>
+        </div>
+      </div>
+      <div class="run-form">
+        <label>Total volume <span>mL</span><input id="total-volume" type="number" inputmode="decimal" value="9" min="0.001" max="120" step="0.1"></label>
+        <label>Flow rate <span>mL/min</span><input id="flow-rate" type="number" inputmode="decimal" value="1" min="0.001" step="0.1"></label>
+        <label>Lipid ratio<input id="ratio1" type="number" inputmode="numeric" value="8" min="0" max="100" step="1"></label>
+        <label>mRNA ratio<input id="ratio2" type="number" inputmode="numeric" value="1" min="0" max="100" step="1"></label>
+      </div>
+      <button id="infusion-btn" class="button button-primary start-button" type="button" aria-describedby="start-hint" disabled>Start run</button>
+      <p id="start-hint" class="start-hint"></p>
+      <div id="infusion-status" class="run-status is-ready" aria-live="polite">
+        <div class="progress-track" aria-hidden="true"><div id="run-progress-fill" class="progress-fill"></div></div>
+        <div class="run-meta"><span id="run-label">Ready</span><span><strong id="progress-percent">0%</strong> · <span id="status-time">0:00 / 0:00</span></span></div>
+      </div>
+      <p id="keep-open-note" class="safety-note keep-open-note">Keep this page open and in view until the run ends. Hiding it, locking the phone or closing it stops the pump.</p>
+    </section>
+
+    <footer class="stop-bar">
+      <button id="stop-all-btn" class="button button-stop" type="button" disabled>Stop all motion</button>
+      <p id="stop-help">Available to connected observers after state sync.</p>
+    </footer>
+  </main>
+  <script src="script.js?v=3"></script>
+</body>
+</html>

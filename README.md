@@ -1,0 +1,50 @@
+# ESP32 LNP mixer: a two-syringe pump you can build
+
+A two-channel syringe pump that drives two liquids together at a set ratio and flow rate. It runs on an ESP32, and
+you control it from a phone or laptop through a web page the pump serves itself.
+
+![The whole pump](hardware/preview/assembly.png)
+
+> **Status: early.** The 3D parts have been checked in CAD only and have not been printed yet. The firmware has
+> software tests, but this version has not been through acceptance testing on the machine. For research and
+> education only: not a medical device, and not for clinical or GMP use.
+
+## What it does
+
+- Two independent pumps, each pushing one syringe along a 200 mm ball-screw slide.
+- A run takes a total volume, a combined flow rate and a ratio, and splits them between the two pumps.
+- Hold-to-move buttons for positioning, one controlling browser at a time, and Stop from any connected device.
+- A calibration factor for each pump and syringe, saved on the pump.
+- No app and no cloud: the pump has its own Wi-Fi, and can also join yours.
+
+## What you need
+
+A Wemos D1 R32 (ESP32), a CNC Shield V3, two A4988 drivers, two NEMA 17 motors, two 200 mm ball-screw slides, a
+12 V supply and a 3D printer. The [build guide](docs/BUILD_GUIDE.md#1-parts) has the full list.
+
+## Where to go
+
+| | |
+|---|---|
+| [Build guide](docs/BUILD_GUIDE.md) | parts, printing, assembly, wiring, first power-up, calibration |
+| [Operating guide](docs/OPERATING.md) | the web page, what stops the pump, checks before real use |
+| [Hardware](hardware/README.md) | STL and STEP files, a 3D viewer and the scripts that generate them |
+| [Firmware](docs/FIRMWARE.md) | install, update over Wi-Fi, run the tests |
+| [Protocol](docs/PROTOCOL.md) | talk to the pump from your own software |
+
+## Safety
+
+Read the [safety notes](docs/BUILD_GUIDE.md#safety-read-first) before powering anything. In short: there are no
+endstops, the software Stop does not cut motor power, and the control page has no login.
+
+## Licence
+
+Share-alike: you can use, change and share all of it, and shared changes stay open.
+
+| Part | Licence |
+|---|---|
+| Firmware and web page | GPL-3.0 |
+| Hardware design files | CERN-OHL-S-2.0 |
+| Guides and pictures | CC BY-SA 4.0 |
+
+Details in [LICENSING.md](LICENSING.md).

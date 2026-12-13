@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 syringe pump parts</title>
+<meta name="claude:search" content="Rotatable 3D model of a two-channel syringe pump built on an ESP32: printed pump body, electronics box with a D1 R32 board, CNC shield and two A4988 drivers, ball-screw slides, stepper motors, pushers and chip holder. Drag to turn it, pull the parts apart with a slider, click a part for its name.">
+<style>
+:root {
+  /* the pump web UI's own colours; layout: model fills the screen, controls in a side column */
+  --ground: #f4f1ea; --paper: #fffdf9; --ink: #24363a; --muted: #68787b;
+  --teal: #315d61; --teal-soft: #e9f1f0; --line: #ded7cb; --edge: #1d2b2e;
+  --display: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --body: "Avenir Next", "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #141c1e; --paper: #1d2729; --ink: #e4eceb; --muted: #9dadaf;
+    --teal: #8cc6c8; --teal-soft: #25383a; --line: #334245; --edge: #0b1112;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #141c1e; --paper: #1d2729; --ink: #e4eceb; --muted: #9dadaf;
+  --teal: #8cc6c8; --teal-soft: #25383a; --line: #334245; --edge: #0b1112;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ground); color: var(--ink); font: 14px/1.4 var(--body); }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 272px; height: 100%; }
+.stage { position: relative; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.title { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 20px); padding: 6px 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--ground) 86%, transparent); pointer-events: none; }
+h1 { margin: 0; font: 600 22px/1.15 var(--display); text-wrap: balance; }
+.title p { margin: 4px 0 0; color: var(--muted); max-width: 46ch; }
+.picked { position: absolute; left: 16px; bottom: 14px; margin: 0; padding: 7px 12px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--paper); font-weight: 600; max-width: calc(100% - 32px); }
+.picked:empty { display: none; }
+aside { border-left: 1px solid var(--line); background: var(--paper); padding: 16px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 16px; }
+.field-label, legend { display: block; margin: 0 0 6px; padding: 0; font: 600 15px var(--display); }
+input[type="range"] { width: 100%; accent-color: var(--teal); }
+.scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.views { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--teal-soft); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--teal); }
+fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 2px; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--teal); flex: 0 0 auto; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); flex: 0 0 auto; }
+.note { margin: 0; color: var(--muted); font-size: 12px; }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 62% 38%; }
+  aside { border-left: 0; border-top: 1px solid var(--line); }
+  h1 { font-size: 19px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <canvas id="view" tabindex="0" aria-label="3D model of the pump. Drag or use the arrow keys to turn it."></canvas>
+    <div class="title">
+      <h1>ESP32 syringe pump</h1>
+      <p>Drag to turn, scroll to zoom, right-drag or two fingers to move. Click a part for its name.</p>
+    </div>
+    <p class="picked" id="picked" aria-live="polite"></p>
+  </main>
+  <aside>
+    <div>
+      <label class="field-label" for="explode">Pull apart</label>
+      <input type="range" id="explode" min="0" max="100" value="0">
+      <div class="scale"><span>assembled</span><span>every part</span></div>
+    </div>
+    <div class="views">
+      <button type="button" data-view="pump">Whole pump</button>
+      <button type="button" data-view="box">Electronics</button>
+      <button type="button" data-view="end">Syringe end</button>
+    </div>
+    <fieldset id="groups"><legend>Show</legend></fieldset>
+    <label class="check" for="through"><input type="checkbox" id="through" checked>See through the pump body</label>
+    <p class="note">Printed parts match the print files. Board, drivers, motors and slides are simplified
+      stand-ins for bought parts. Fit is checked in CAD only, not yet with a print.</p>
+  </aside>
+</div>
+<script id="data" type="application/json">__PUMP_DATA__</script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('data').textContent);
+  const canvas = document.getElementById('view');
+  const picked = document.getElementById('picked');
+  const gl = canvas.getContext('webgl2', { antialias: true, premultipliedAlpha: true });
+  if (!gl) {
+    picked.textContent = 'This browser cannot draw 3D (WebGL 2 is off).';
+    return;
+  }
+
+  const decode = text => {
+    const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    const ints = new Int16Array(bytes.buffer);
+    const out = new Float32Array(ints.length);
+    for (let i = 0; i < ints.length; i++) out[i] = ints[i] * data.scale;
+    return out;
+  };
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+  const compile = (type, source) => {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    return shader;
+  };
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, `#version 300 es
+    in vec3 position; uniform mat4 matrix; uniform vec3 offset; out vec3 world;
+    void main() { world = position + offset; gl_Position = matrix * vec4(world, 1.0); }`));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float;
+    in vec3 world; uniform vec3 colour, light, view; uniform float alpha; uniform bool flatColour; out vec4 result;
+    void main() {
+      vec3 c = colour;
+      if (!flatColour) {
+        vec3 n = normalize(cross(dFdx(world), dFdy(world)));
+        if (dot(n, view) < 0.0) n = -n;
+        c *= 0.5 + 0.55 * max(dot(n, light), 0.0);
+      }
+      result = vec4(c * alpha, alpha);
+    }`));
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  const at = name => gl.getUniformLocation(program, name);
+  const U = { matrix: at('matrix'), offset: at('offset'), colour: at('colour'), light: at('light'),
+    view: at('view'), alpha: at('alpha'), flat: at('flatColour') };
+  const position = gl.getAttribLocation(program, 'position');
+
+  const buffer = points => {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0);
+    return vao;
+  };
+
+  const groups = data.groups.map(g => ({ ...g, visible: true, parts: g.parts.map(p => {
+    const tri = decode(p.tri), edge = decode(p.edge);
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < tri.length; i++) {
+      lo[i % 3] = Math.min(lo[i % 3], tri[i]);
+      hi[i % 3] = Math.max(hi[i % 3], tri[i]);
+    }
+    return { name: p.name, colour: rgb(p.color), tri, lo, hi,
+      faces: buffer(tri), faceCount: tri.length / 3, lines: buffer(edge), lineCount: edge.length / 3 };
+  }) }));
+
+  const state = { az: -1.05, el: 0.45, height: 300, target: [150, 0, 70], explode: 0, through: true, chosen: null };
+
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const unit = a => { const n = Math.hypot(...a); return a.map(v => v / n); };
+  const basis = () => {
+    const d = [Math.cos(state.el) * Math.cos(state.az), Math.cos(state.el) * Math.sin(state.az), Math.sin(state.el)];
+    const right = unit(cross([0, 0, 1], d));
+    return { d, right, up: cross(d, right) };
+  };
+  const offsetOf = g => g.explode.map(v => v * state.explode);
+  const seeThrough = g => state.through && g.id === 'pump_body';
+
+  function draw() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const { d, right, up } = basis(), t = state.target;
+    const hh = state.height / 2, hw = hh * w / h, far = 3000;
+    gl.uniformMatrix4fv(U.matrix, false, [
+      right[0] / hw, up[0] / hh, -d[0] / far, 0,
+      right[1] / hw, up[1] / hh, -d[1] / far, 0,
+      right[2] / hw, up[2] / hh, -d[2] / far, 0,
+      -dot(right, t) / hw, -dot(up, t) / hh, dot(d, t) / far, 1]);
+    gl.uniform3fv(U.view, d);
+    gl.uniform3fv(U.light, unit([0, 1, 2].map(i => d[i] * 0.75 + up[i] * 0.55 - right[i] * 0.4)));
+    const edge = rgb(getComputedStyle(document.documentElement).getPropertyValue('--edge').trim() || '#1d2b2e');
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    for (const ghost of [false, true]) {
+      if (ghost) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+      else gl.disable(gl.BLEND);
+      for (const g of groups) {
+        if (!g.visible || seeThrough(g) !== ghost) continue;
+        gl.uniform3fv(U.offset, offsetOf(g));
+        for (const p of g.parts) {
+          gl.enable(gl.POLYGON_OFFSET_FILL);
+          gl.polygonOffset(1, 2);
+          gl.uniform1i(U.flat, 0);
+          gl.uniform3fv(U.colour, p === state.chosen ? [1, 0.72, 0.2] : p.colour);
+          gl.uniform1f(U.alpha, ghost ? (p === state.chosen ? 0.45 : 0.14) : 1);
+          gl.bindVertexArray(p.faces);
+          gl.drawArrays(gl.TRIANGLES, 0, p.faceCount);
+          gl.disable(gl.POLYGON_OFFSET_FILL);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.uniform1i(U.flat, 1);
+          gl.uniform3fv(U.colour, edge);
+          gl.uniform1f(U.alpha, ghost ? 0.4 : 0.45);
+          gl.bindVertexArray(p.lines);
+          gl.drawArrays(gl.LINES, 0, p.lineCount);
+          if (!ghost) gl.disable(gl.BLEND);
+        }
+      }
+    }
+  }
+
+  let queued = false;
+  const redraw = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; draw(); });
+  };
+
+  function fit(ids) {
+    const { right, up, d } = basis();
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (const g of groups) {
+      if (!ids.includes(g.id)) continue;
+      const o = offsetOf(g);
+      for (const p of g.parts) for (let corner = 0; corner < 8; corner++) {
+        const q = [0, 1, 2].map(i => ((corner >> i) & 1 ? p.hi[i] : p.lo[i]) + o[i]);
+        [right, up, d].forEach((axis, k) => {
+          lo[k] = Math.min(lo[k], dot(q, axis));
+          hi[k] = Math.max(hi[k], dot(q, axis));
+        });
+      }
+    }
+    if (lo[0] > hi[0]) return;
+    const mid = lo.map((v, i) => (v + hi[i]) / 2);
+    state.target = [0, 1, 2].map(i => right[i] * mid[0] + up[i] * mid[1] + d[i] * mid[2]);
+    const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
+    const narrow = canvas.clientWidth < 500;
+    state.height = Math.max((hi[1] - lo[1]) * (narrow ? 1.5 : 1.3), (hi[0] - lo[0]) / aspect * 1.08);
+  }
+
+  const views = {
+    pump: { az: -1.05, el: 0.45, ids: groups.map(g => g.id) },
+    box: { az: 3.45, el: 0.22, ids: ['box', 'board', 'board_screws'] },
+    end: { az: -1.15, el: 0.75, ids: ['slides', 'pushers', 'pusher_screws', 'holder'], fitIds: ['pushers', 'holder'] },
+  };
+  function show(key) {
+    const v = views[key];
+    state.az = v.az;
+    state.el = v.el;
+    for (const g of groups) {
+      g.visible = v.ids.includes(g.id);
+      document.getElementById('show-' + g.id).checked = g.visible;
+    }
+    fit(v.fitIds || v.ids);
+    redraw();
+  }
+
+  const list = document.getElementById('groups');
+  for (const g of groups) {
+    const label = document.createElement('label');
+    label.className = 'check';
+    label.htmlFor = 'show-' + g.id;
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', id: 'show-' + g.id, checked: true });
+    box.addEventListener('change', () => { g.visible = box.checked; redraw(); });
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    swatch.style.background = g.swatch;
+    label.append(box, swatch, g.label);
+    list.append(label);
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+  document.getElementById('through').addEventListener('change', e => { state.through = e.target.checked; redraw(); });
+  document.getElementById('explode').addEventListener('input', e => {
+    state.explode = e.target.value / 100;
+    fit(groups.filter(g => g.visible).map(g => g.id));
+    redraw();
+  });
+
+  function pick(x, y) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((x - rect.left) / rect.width) * 2 - 1, ny = 1 - ((y - rect.top) / rect.height) * 2;
+    const { d, right, up } = basis(), hh = state.height / 2, hw = hh * rect.width / rect.height;
+    const origin = [0, 1, 2].map(i => state.target[i] + right[i] * nx * hw + up[i] * ny * hh + d[i] * 2000);
+    const dir = d.map(v => -v);
+    let best = null, bestGhost = null;
+    for (const g of groups) {
+      if (!g.visible) continue;
+      const off = offsetOf(g), o = origin.map((v, i) => v - off[i]);
+      for (const p of g.parts) {
+        const t = p.tri;
+        for (let i = 0; i < t.length; i += 9) {
+          const e1 = [t[i + 3] - t[i], t[i + 4] - t[i + 1], t[i + 5] - t[i + 2]];
+          const e2 = [t[i + 6] - t[i], t[i + 7] - t[i + 1], t[i + 8] - t[i + 2]];
+          const h = cross(dir, e2), det = dot(e1, h);
+          if (Math.abs(det) < 1e-9) continue;
+          const s = [o[0] - t[i], o[1] - t[i + 1], o[2] - t[i + 2]];
+          const u = dot(s, h) / det;
+          if (u < 0 || u > 1) continue;
+          const q = cross(s, e1), v = dot(dir, q) / det;
+          if (v < 0 || u + v > 1) continue;
+          const dist = dot(e2, q) / det;
+          const hit = { p, dist };
+          if (seeThrough(g)) { if (!bestGhost || dist < bestGhost.dist) bestGhost = hit; }
+          else if (!best || dist < best.dist) best = hit;
+        }
+      }
+    }
+    const hit = best || bestGhost;
+    state.chosen = hit ? hit.p : null;
+    picked.textContent = hit ? hit.p.name : '';
+    redraw();
+  }
+
+  function pan(dx, dy) {
+    const { right, up } = basis(), mm = state.height / canvas.clientHeight;
+    state.target = state.target.map((v, i) => v - right[i] * dx * mm + up[i] * dy * mm);
+  }
+  const zoom = factor => { state.height = Math.min(1500, Math.max(20, state.height * factor)); };
+  const turn = (dx, dy) => {
+    state.az -= dx;
+    state.el = Math.min(1.52, Math.max(-1.52, state.el + dy));
+  };
+
+  const pointers = new Map();
+  let moved = 0;
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey });
+    if (pointers.size === 1) moved = 0;
+  });
+  canvas.addEventListener('pointermove', e => {
+    const last = pointers.get(e.pointerId);
+    if (!last) return;
+    const dx = e.clientX - last.x, dy = e.clientY - last.y;
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (pointers.size === 2) {
+      const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)[1];
+      const before = Math.hypot(last.x - other.x, last.y - other.y);
+      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      if (after > 0) zoom(before / after);
+      pan(dx / 2, dy / 2);
+    } else if (last.pan) pan(dx, dy);
+    else turn(dx * 0.008, dy * 0.008);
+    last.x = e.clientX;
+    last.y = e.clientY;
+    redraw();
+  });
+  const release = e => {
+    const had = pointers.delete(e.pointerId);
+    if (had && e.type === 'pointerup' && pointers.size === 0 && moved < 5) pick(e.clientX, e.clientY);
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); redraw(); },
+    { passive: false });
+  canvas.addEventListener('keydown', e => {
+    const keys = { ArrowLeft: [0.09, 0], ArrowRight: [-0.09, 0], ArrowUp: [0, 0.09], ArrowDown: [0, -0.09] };
+    if (keys[e.key]) turn(...keys[e.key]);
+    else if (e.key === '+' || e.key === '=') zoom(0.9);
+    else if (e.key === '-') zoom(1.1);
+    else return;
+    e.preventDefault();
+    redraw();
+  });
+
+  new ResizeObserver(redraw).observe(canvas);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+  show('pump');
+})();
+</script>
+</body>
+</html>

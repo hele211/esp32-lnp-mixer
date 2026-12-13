@@ -3,11 +3,16 @@
 A two-channel syringe pump that drives two liquids together at a set ratio and flow rate. It runs on an ESP32, and
 you control it from a phone or laptop through a web page the pump serves itself.
 
-![The whole pump](hardware/preview/assembly.png)
+![The pump running, seen from the front](docs/media/pump-run.gif)
 
-> **Status: early.** The 3D parts have been checked in CAD only and have not been printed yet. The firmware has
-> software tests, but this version has not been through acceptance testing on the machine. For research and
-> education only: not a medical device, and not for clinical or GMP use.
+The pump running, sped up four times.
+[Watch the full video](https://github.com/hele211/esp32-lnp-mixer/releases/download/demo-v1/lnp-mixer-demo.mp4)
+(36 seconds, with sound): a run is started from a phone and followed to the finished screen. It was filmed with an
+earlier version of the web page, before the part files here were made, so yours will look a little different.
+
+> **Status: early.** Nothing has been printed from the part files in this repository yet: they are checked in CAD
+> only. The firmware has software tests, but this version has not been through acceptance testing on the machine.
+> For research and education only: not a medical device, and not for clinical or GMP use.
 
 ## What it does
 
@@ -21,6 +26,8 @@ you control it from a phone or laptop through a web page the pump serves itself.
 
 A Wemos D1 R32 (ESP32), a CNC Shield V3, two A4988 drivers, two NEMA 17 motors, two 200 mm ball-screw slides, a
 12 V supply and a 3D printer. The [build guide](docs/BUILD_GUIDE.md#1-parts) has the full list.
+
+![CAD model of the whole pump](hardware/preview/assembly.png)
 
 ## Where to go
 
@@ -45,6 +52,6 @@ Share-alike: you can use, change and share all of it, and shared changes stay op
 |---|---|
 | Firmware and web page | GPL-3.0 |
 | Hardware design files | CERN-OHL-S-2.0 |
-| Guides and pictures | CC BY-SA 4.0 |
+| Guides, pictures and video | CC BY-SA 4.0 |
 
 Details in [LICENSING.md](LICENSING.md).

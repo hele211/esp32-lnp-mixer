@@ -554,6 +554,20 @@ def test_keep_open_note(browser: Browser, url: str) -> dict[str, Any]:
         context.close()
 
 
+def test_default_run_ratio(browser: Browser, url: str) -> dict[str, Any]:
+    context, page = make_page(browser, url)
+    try:
+        wait_owner(page)
+        page.locator("#tab-run").click()
+        page.locator("#infusion-btn").click()
+        page.wait_for_function("window.__mock.commands.some(c => c.type === 'dual_infuse')")
+        sent = commands(page, "dual_infuse")[-1]
+        assert (sent["ratio1"], sent["ratio2"]) == (1, 8), f"untouched page sent Lipid {sent['ratio1']} : mRNA {sent['ratio2']}"
+        return {"untouched_page_starts_lipid_1_mrna_8": True}
+    finally:
+        context.close()
+
+
 def main() -> None:
     server, url = start_server()
     results: dict[str, Any] = {"url": url, "tests": {}, "status": "passed"}
@@ -576,6 +590,7 @@ def main() -> None:
                 results["tests"]["start_hint_matches_button"] = test_start_hint_matches_start_button(browser, url)
                 results["tests"]["plain_language_errors"] = test_plain_language_errors_and_notes(browser, url)
                 results["tests"]["keep_open_note"] = test_keep_open_note(browser, url)
+                results["tests"]["default_run_ratio"] = test_default_run_ratio(browser, url)
                 results["tests"]["mobile_layout"] = test_mobile_layout(browser, url)
             finally:
                 browser.close()

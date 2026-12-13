@@ -72,7 +72,7 @@ def step_assembly(entries, name):
     """One STEP tree: repeated parts are stored once and placed twice."""
     doc = cad.StepDoc()
     root = doc.shapes.NewShape()
-    doc.name(root, 'Syringe pump, ESP32 version')
+    doc.name(root, 'Syringe pump')
     for key, title, members, placements in entries:
         group = doc.group(title, members)
         for index, matrix in enumerate(placements):

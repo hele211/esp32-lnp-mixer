@@ -195,7 +195,7 @@ def board_point(u, v, w):
 def stills(items):
     by = lambda *keys: [i for i in items if i['key'] in keys]
 
-    picture(items, [0.75, -1.25, 0.8], ghost=('pump_body',), title='The whole pump, ESP32 version', labels=[
+    picture(items, [0.75, -1.25, 0.8], ghost=('pump_body',), title='The whole pump', labels=[
         ('Electronics box', (29.4, -20, 135), (380, 80)),
         ('NEMA 17 motors', (-5, -48, 40), (60, 640)),
         ('Printed pump body (see-through here)', (50, -38, 0), (330, 820)),

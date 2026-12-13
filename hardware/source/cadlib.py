@@ -1,7 +1,6 @@
 """OpenCascade helpers, the pump body's faces and the motor model.
 
-Copied unchanged from the pump's earlier CAD exporter. The pump body (FIXATION_FACES) was rebuilt from the owner's
-Fusion design "Fixation" (version 7): 38 planar faces, without its 0.5 mm edge rounds. It is not a Fusion STEP export.
+The pump body (FIXATION_FACES) is 38 planar faces, rebuilt from the original design without its 0.5 mm edge rounds.
 The motor is a simplified NEMA 17 (17HS4401 style).
 """
 import math

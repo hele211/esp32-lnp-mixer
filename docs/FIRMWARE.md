@@ -22,7 +22,9 @@ Updates over Wi-Fi stay off if the OTA password is shorter than 12 characters, i
 
 ## Install over USB
 
-The firmware and the web page are two separate uploads and must come from the same version.
+On a new board, follow [Flash the ESP32 first](BUILD_GUIDE.md#2-flash-the-esp32-first) in the build guide. It covers
+installing PlatformIO, filling in the two settings files and checking the result. The two uploads themselves are
+below. The firmware and the web page are separate uploads and must come from the same version.
 
 ```bash
 pio run -e usb -t upload
@@ -49,6 +51,10 @@ pio run -e wifi -t uploadfs
 If the pump's name does not resolve, add `--upload-port` followed by its address (`192.168.4.1` when your computer
 is on the pump's own Wi-Fi). Starting an update stops the motors. Updating over the pump's own Wi-Fi has not been
 bench-tested with this protocol version; if it stalls, use USB.
+
+The electronics box has no slot for the USB cable, so Wi-Fi is the normal way to update a finished pump. To use USB
+instead, switch 12 V off, lift the box out of the pump body and plug the cable into the board through the box's
+open side.
 
 ## Recovery
 

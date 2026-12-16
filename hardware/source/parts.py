@@ -16,17 +16,22 @@ INPUTS = Path(__file__).resolve().parent / 'inputs'
 # ---- electronics box ----
 SEAT = 150.38517                     # exact top face of the pump body; the box flange rests on it
 LID_IN = 23.05                       # inner face of the box's +X wall, where the board posts grow
-SLEEVE_CLEARANCE = 0.3               # per side inside the pump body (PLA; see test_slide_fit)
+SLEEVE_CLEARANCE = 0.3               # per side inside the pump body (PLA; an estimate, not yet tried)
 POWER_XY, POWER_D = (-17.55, -46.81), 8.0     # panel DC jack, in the top flange
 SWITCH_XY, SWITCH_D = (13.05, -43.81), 12.5   # panel switch
 POST_LEN, POST_R = 8.0, 3.5
-PILOT_R, PILOT_DEPTH, LEAD_IN = 1.4, 7.5, 0.6  # M3 thread-forming screw; see test_screw_pilot
+PILOT_R, PILOT_DEPTH, LEAD_IN = 1.4, 7.5, 0.6  # M3 thread-forming screw, 2.8 mm pilot (an estimate)
 BACK = LID_IN - POST_LEN             # underside of the ESP32 board
 Y0, ZTOP = -16.28, 137.4             # USB / DC-jack end and power-side edge of the board
 BOARD_U, BOARD_V = 68.58, 53.34      # Arduino UNO outline
-HOLES = [(13.97, 2.54), (15.24, 50.80), (66.04, 7.62), (66.04, 35.56)]   # u from USB end, v from power edge
+# The D1 R32's four mounting holes (u from the USB end, v from the power-header edge). No published drawing gives
+# them. The two at u 66.04 are the Arduino Uno R3's: the board's product photos agree with them to about 0.3 mm.
+# The two at the USB end are NOT the Uno's (13.97 and 15.24, staggered): on the photos both sit the same distance
+# from the USB edge, 14.75 mm +- 0.3, so that is used here. Only the three holes with a screw matter for fit; the
+# post at index 1 just carries the board. Measure your own board before printing. Only the ESP32 board is screwed
+# down: the CNC shield plugs onto it and has no screws of its own.
+HOLES = [(14.75, 2.54), (14.75, 50.80), (66.04, 7.62), (66.04, 35.56)]
 FLAT_HOLE, FLAT = 1, 2.5             # this post is flattened on the SCL/SDA header side
-USB_Y, USB_Z, USB_W, USB_H = -34.0, ZTOP - 39.8, 16.0, 10.0
 LID_VENTS_Z = (75, 80, 141, 146)
 TOP_VENTS_Y = range(6, 37, 6)
 
@@ -37,6 +42,25 @@ BOX_MATRIX = [[0, 0, -1, 0], [1, 0, 0, 0], [0, -1, 0, SEAT], [0, 0, 0, 1]]   # s
 PRINT_MATRIX = [[0, 1, 0, 0], [0, 0, -1, SEAT], [-1, 0, 0, 0], [0, 0, 0, 1]]  # Fixation -> shell STL (lid down)
 TABLE_TOP, TABLE_CENTRE_X = 58.3, 270.5             # sliding tables in the shown position
 PUSH_HOLES = [(-10.0, -15.0), (-10.0, 15.0), (20.0, -15.0), (20.0, 15.0)]     # pusher frame
+
+# ---- the bought slide's side T-slot, measured on a CAD file of the slide (module frame, mm) ----
+# Each side face of the profile has a groove that runs the whole length and has nothing in it: a 4.2 mm tall opening
+# through a 1.5 mm lip, then a 7.5 mm tall cavity, 3.5 mm deep. The groove is 5.0 mm deep in all.
+SLIDE_HALF = 21.5                    # half the profile's width
+SLOT_OPENING, SLOT_CAVITY = (-26.45, -22.25), (-28.1, -20.6)    # y ranges
+SLOT_LIP, SLOT_DEPTH = 1.5, 5.0
+
+# ---- the six M3 screws that fix the slides ----
+# Each goes through a slot in a printed wall (an arm of the pump body, a side wall of the chip holder), across the
+# 0.5 mm gap and the lip of the slide's groove, into an M3 nut that sits in the groove behind the lip.
+FIX_Z = 18.6                         # the one height that clears every slot: holder 16.35..20.35, groove opening 16.85..21.05
+SCREW_R, SCREW_L, HEAD_R, HEAD_H = 1.5, 8.0, 2.75, 2.1          # M3 x 8 pan head, like the board screws
+WASHER_R, WASHER_HOLE_R, WASHER_T = 3.5, 1.6, 0.5               # M3 washer (ISO 7089)
+NUT_AF, NUT_T = 5.5, 2.4                                        # M3 nut (ISO 4032)
+FIXES = [   # printed part, side of the pump (+1 is +Y), X along its slot, Y of that wall's outer face
+    ('body', 1, 55.0, 53.217675), ('body', -1, 55.0, -53.138835),
+    ('holder', 1, 276.3, 53.2), ('holder', 1, 329.5, 53.2),
+    ('holder', -1, 276.3, -53.2), ('holder', -1, 329.5, -53.2)]
 
 
 def box(x0, y0, z0, dx, dy, dz):
@@ -125,34 +149,39 @@ def electronics_box():
             post = cut(post, box(BACK - 0.5, y + FLAT, z - 5, POST_LEN + 0.5, 10, 10))
         base = fuse(base, post)
 
-    base = cut(base, box(LID_IN - 1, USB_Y - USB_W / 2, USB_Z - USB_H / 2, 10, USB_W, USB_H))
     base = cut(base, *[box(LID_IN - 1, -6, z - 1.25, 10, 46, 2.5) for z in LID_VENTS_Z])
     base = cut(base, *[box(-10, y - 1.25, SEAT - 1, 20, 2.5, 6) for y in TOP_VENTS_Y])
     return one_solid(base, 'electronics box')
 
 
-def board_stack():
-    """Simplified blocks for the ESP32 board, CNC shield and drivers: for pictures and fit only."""
-    def bx(u0, u1, v0, v1, w0, w1):      # u from USB end, v from power edge, w above the board's underside
-        return box(BACK - w1, Y0 + u0, ZTOP - v1, w1 - w0, u1 - u0, v1 - v0)
+def bx(u0, u1, v0, v1, w0, w1):
+    """A block in board coordinates: u from the USB end, v from the power edge, w above the board's underside."""
+    return box(BACK - w1, Y0 + u0, ZTOP - v1, w1 - w0, u1 - u0, v1 - v0)
 
-    parts = [('ESP32 board (D1 R32)', bx(0, BOARD_U, 0, BOARD_V, 0, 1.6), '#24578F'),
-             ('USB socket', bx(-1.0, 5.5, 36.0, 43.6, 1.6, 4.4), '#C7CDD3'),
-             ('ESP32 DC jack', bx(-2.0, 11.0, 3.2, 12.2, 1.6, 12.6), '#20242A'),
-             ('Header row, power side', bx(18, 66, 0.8, 3.3, 1.6, 12.6), '#262A30'),
-             ('Header row, digital side', bx(18, 66, 50.0, 52.5, 1.6, 12.6), '#262A30'),
-             ('CNC shield V3', bx(0, BOARD_U, 0, BOARD_V, 12.6, 14.2), '#B4342D'),
-             ('Motor-power terminal', bx(0.6, 10.9, 4.6, 16.2, 14.2, 24.2), '#2F6FBF')]
+
+def esp_board():
+    """Simplified blocks for the ESP32 board (D1 R32), the one board that is screwed down: pictures and fit only."""
+    return [('Circuit board', bx(0, BOARD_U, 0, BOARD_V, 0, 1.6), '#24578F'),
+            ('USB socket', bx(-1.0, 5.5, 36.0, 43.6, 1.6, 4.4), '#C7CDD3'),
+            ('DC jack', bx(-2.0, 11.0, 3.2, 12.2, 1.6, 12.6), '#20242A'),
+            ('Header row, power side', bx(18, 66, 0.8, 3.3, 1.6, 12.6), '#262A30'),
+            ('Header row, digital side', bx(18, 66, 50.0, 52.5, 1.6, 12.6), '#262A30')]
+
+
+def shield_stack():
+    """Simplified blocks for the CNC shield, the two drivers and the motor plugs. They plug onto the ESP32 board."""
+    out = [('CNC shield V3', bx(0, BOARD_U, 0, BOARD_V, 12.6, 14.2), '#B4342D'),
+           ('Motor-power terminal', bx(0.6, 10.9, 4.6, 16.2, 14.2, 24.2), '#2F6FBF')]
     for name, u0, v0 in (('pump 2 (Z socket)', 15.3, 4.5), ('pump 1 (Y socket)', 36.1, 28.6)):
         rows = cad.compound([bx(u0, u0 + 2.5, v0, v0 + 20.3, 14.2, 22.7),
                              bx(u0 + 12.8, u0 + 15.3, v0, v0 + 20.3, 14.2, 22.7)])
         for index, row in enumerate(cad.solids_of(rows)):
-            parts.append((f'Driver socket {index + 1}, {name}', row, '#262A30'))
-        parts.append((f'A4988 driver, {name}', bx(u0, u0 + 15.3, v0, v0 + 20.3, 22.7, 24.3), '#2F7D4F'))
-        parts.append((f'Heatsink, {name}', bx(u0 + 3.2, u0 + 12.2, v0 + 5.6, v0 + 14.6, 24.3, 32.5), '#D5DADF'))
-    parts.append(('Motor plug, pump 2', bx(31.8, 35.0, 10.8, 18.4, 14.2, 25.0), '#F2F2EE'))
-    parts.append(('Motor plug, pump 1', bx(52.7, 55.9, 34.8, 42.4, 14.2, 25.0), '#F2F2EE'))
-    return parts
+            out.append((f'Driver socket {index + 1}, {name}', row, '#262A30'))
+        out.append((f'A4988 driver, {name}', bx(u0, u0 + 15.3, v0, v0 + 20.3, 22.7, 24.3), '#2F7D4F'))
+        out.append((f'Heatsink, {name}', bx(u0 + 3.2, u0 + 12.2, v0 + 5.6, v0 + 14.6, 24.3, 32.5), '#D5DADF'))
+    out.append(('Motor plug, pump 2', bx(31.8, 35.0, 10.8, 18.4, 14.2, 25.0), '#F2F2EE'))
+    out.append(('Motor plug, pump 1', bx(52.7, 55.9, 34.8, 42.4, 14.2, 25.0), '#F2F2EE'))
+    return out
 
 
 def board_screws():
@@ -181,12 +210,21 @@ def slide_standin():
     silver, rail_grey, dark, screw_grey, bearing = '#BCC3CA', '#9AA1A8', '#2A2E32', '#8E969D', '#444A50'
     z_bore = lambda radius, z0, z1: cyl((0, 0, z0), (0, 0, 1), radius, z1 - z0)
 
+    def groove(side):
+        """The two boxes that cut one side T-slot (opening, then cavity) into the profile."""
+        lip, floor, outside = (side * (SLIDE_HALF - SLOT_LIP), side * (SLIDE_HALF - SLOT_DEPTH),
+                               side * (SLIDE_HALF + 0.5))
+        (open_y0, open_y1), (cav_y0, cav_y1) = SLOT_OPENING, SLOT_CAVITY
+        return [box(min(lip, outside), open_y0, 9, abs(outside - lip), open_y1 - open_y0, 319),
+                box(min(floor, lip), cav_y0, 9, abs(lip - floor), cav_y1 - cav_y0, 319)]
+
     rail = box(-6, -30, 66.8, 12, 8, 265.2)
     profile = cut(box(-21.5, -42.8, 10, 43, 24.5, 316.8),
                   box(-15, -30, 9, 30, 12, 319),                      # channel for the rail
-                  box(-22, -26.4, 9, 3.5, 4.2, 319), box(18.5, -26.4, 9, 3.5, 4.2, 319),   # side grooves
-                  box(-21.5, -28.3, 32.5, 43, 10.2, 34.3))            # bearing-seat cut-out
-    seat = cut(box(-21.5, -28.3, 32.5, 43, 43.3, 34.3), z_bore(7, 32, 67), z_bore(11, 59.8, 67))
+                  *groove(-1), *groove(1))                            # side T-slots, open all along
+    # the bearing seat sits in the channel and on top of the profile, so the side grooves stay open there too
+    seat = cut(fuse(box(-21.5, -18.1, 32.5, 43, 33.1, 34.3), box(-15, -28.3, 32.5, 30, 10.2, 34.3)),
+               z_bore(7, 32, 67), z_bore(11, 59.8, 67))
 
     holes = [cyl((x, y, -1), (0, 0, 1), 1.7, 11) for x in (-15.5, 15.5) for y in (-15.5, 15.5)]
     sinks = [cyl((x, y, 4.5), (0, 0, 1), 3.0, 5) for x in (-15.5, 15.5) for y in (-15.5, 15.5)]
@@ -212,6 +250,37 @@ def slide_standin():
 def module_placement(yc):
     """Module frame -> Fixation frame for one slide and its motor."""
     return [[0, 0, 1, X_MF], [1, 0, 0, yc], [0, 1, 0, Z_AXIS], [0, 0, 0, 1]]
+
+
+def hex_prism(x, y, z, across_flats, thickness, direction):
+    """A hexagon in the XZ plane (corners along X) at height y, thick along Y toward `direction` (+1 or -1)."""
+    corner = across_flats / np.sqrt(3)
+    outline = cad.BRepBuilderAPI_MakePolygon()
+    for k in range(6):
+        angle = np.radians(60 * k)
+        outline.Add(cad.gp_Pnt(x + corner * np.cos(angle), y, z + corner * np.sin(angle)))
+    outline.Close()
+    face = cad.BRepBuilderAPI_MakeFace(outline.Wire()).Face()
+    return cad.BRepPrimAPI_MakePrism(face, cad.gp_Vec(0, direction * thickness, 0)).Shape()
+
+
+def slide_fixes():
+    """The screw, washer and nut of each of the six fixes, in the Fixation frame: [(name, solid, colour)]."""
+    steel, washer_grey, brass = '#D5D9DE', '#B4BAC1', '#C9A24B'
+    lip_inside = abs(YC[0]) + SLIDE_HALF - SLOT_LIP                 # |Y| of the lip's inner face, where a nut sits
+    out = []
+    for number, (owner, side, x, wall) in enumerate(FIXES, 1):
+        washer = cut(cyl((x, wall, FIX_Z), (0, side, 0), WASHER_R, WASHER_T),
+                     cyl((x, wall - side * 0.1, FIX_Z), (0, side, 0), WASHER_HOLE_R, WASHER_T + 0.2))
+        under_head = wall + side * WASHER_T
+        screw = fuse(cyl((x, under_head, FIX_Z), (0, side, 0), HEAD_R, HEAD_H),
+                     cyl((x, under_head, FIX_Z), (0, -side, 0), SCREW_R, SCREW_L))
+        nut = cut(hex_prism(x, side * lip_inside, FIX_Z, NUT_AF, NUT_T, -side),
+                  cyl((x, side * (lip_inside + 0.5), FIX_Z), (0, -side, 0), SCREW_R, NUT_T + 1.0))
+        out += [(f'M3 x 8 screw {number}', one_solid(screw, 'slide screw'), steel),
+                (f'M3 washer {number}', one_solid(washer, 'slide washer'), washer_grey),
+                (f'M3 nut {number}', one_solid(nut, 'slide nut'), brass)]
+    return out
 
 
 # ------------------------------------------------------------------ pushers and chip holder
@@ -246,40 +315,3 @@ def pusher_screws(yc):
 
 def chip_holder():
     return mesh_solid(trimesh.load_mesh(INPUTS / 'chip_holder.stl'))
-
-
-# ------------------------------------------------------------------ test prints
-def board_hole_plate():
-    """Lay the ESP32 board on this before printing the box: all four holes must line up."""
-    plate = cut(box(0, 0, 0, BOARD_U, BOARD_V, 1.2),
-                box(22, 8, -1, 36, 38, 4),                                 # window, to print faster
-                box(-1, 35.5, -1, 5, 8.6, 4),                              # notch: USB socket end
-                box(-1, 3.2, -1, 5, 9.0, 4),                               # notch: DC jack
-                *[cyl((u, v, -1), (0, 0, 1), 1.6, 4) for u, v in HOLES])
-    return one_solid(plate, 'hole plate')
-
-
-def screw_pilot_coupon():
-    """Five posts with 2.6 to 3.0 pilots (1 to 5 nubs): pick the one your M3 screw bites well."""
-    part = box(0, 0, 0, 60, 12, 3)
-    for index, diameter in enumerate((2.6, 2.7, 2.8, 2.9, 3.0)):
-        x, r = 6 + 12 * index, diameter / 2
-        post = cut(cyl((x, 6, 2.8), (0, 0, 1), POST_R, POST_LEN + 0.2),
-                   cyl((x, 6, 11 - PILOT_DEPTH), (0, 0, 1), r, PILOT_DEPTH + 0.1),
-                   cone((x, 6, 11 - LEAD_IN), (0, 0, 1), r, r + LEAD_IN + 0.1, LEAD_IN + 0.1))
-        nubs = [cyl((x - 2.8 + 1.4 * k, 1.0, 2.8), (0, 0, 1), 0.6, 1.2) for k in range(index + 1)]
-        part = fuse(part, post, *nubs)
-    return one_solid(part, 'screw coupon')
-
-
-def slide_fit_coupon():
-    """Four collars with 0.25 to 0.5 clearance per side (1 to 4 nubs) for the 52.5 x 114 opening."""
-    collars, x0 = [], 0.0
-    for count, clearance in enumerate((0.25, 0.30, 0.40, 0.50), start=1):
-        ox, oy = 52.5 - 2 * clearance, 114.0 - 2 * clearance
-        ring = cut(box(x0, 0, 0, ox, oy, 10), box(x0 + 2.5, 2.5, -1, ox - 5, oy - 5, 12))
-        for k in range(count):
-            ring = fuse(ring, cyl((x0 + ox / 2 + (k - (count - 1) / 2) * 5, 1.25, 9.8), (0, 0, 1), 1.0, 1.8))
-        collars.append(one_solid(ring, f'collar {count}'))
-        x0 += ox + 10
-    return cad.compound(collars)

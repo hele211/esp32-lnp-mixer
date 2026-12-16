@@ -24,8 +24,9 @@ earlier version of the web page, before the part files here were made, so yours 
 
 ## What you need
 
-A Wemos D1 R32 (ESP32), a CNC Shield V3, two A4988 drivers, two NEMA 17 motors, two 200 mm ball-screw slides, a
-12 V supply and a 3D printer. The [build guide](docs/BUILD_GUIDE.md#1-parts) has the full list.
+A Wemos D1 R32 (ESP32), a CNC Shield V3, two A4988 drivers, two NEMA 17 motors, two 200 mm ball-screw slides, one
+12 V supply (it powers the ESP32 board and the motors) and a 3D printer. The
+[build guide](docs/BUILD_GUIDE.md#1-parts) has the full list.
 
 ![CAD model of the whole pump](hardware/preview/assembly.png)
 
@@ -33,6 +34,7 @@ A Wemos D1 R32 (ESP32), a CNC Shield V3, two A4988 drivers, two NEMA 17 motors, 
 
 | | |
 |---|---|
+| [Flash the ESP32 first](docs/BUILD_GUIDE.md#2-flash-the-esp32-first) | do this when the board arrives, before anything is assembled |
 | [Build guide](docs/BUILD_GUIDE.md) | parts, printing, assembly, wiring, first power-up, calibration |
 | [Operating guide](docs/OPERATING.md) | the web page, what stops the pump, checks before real use |
 | [Hardware](hardware/README.md) | STL and STEP files, a 3D viewer and the scripts that generate them |

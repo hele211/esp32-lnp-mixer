@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Acceptance checks for the exported parts. Reads only hardware/print and hardware/cad.
 
-The expected numbers below come from docs/superpowers/specs/2026-12-13-esp32-box-design.md, not from the
-generator, so a wrong part fails here even if the generator agrees with itself.
+The expected numbers below are typed in here separately from the generator, so a wrong part fails here even
+if the generator agrees with itself.
 
     python3 hardware/source/verify.py
 """
@@ -37,9 +37,9 @@ POST_LEN = 8.0
 BACK = LID_IN - POST_LEN                       # board underside
 Y0, ZTOP = -16.28, 137.4                       # USB end, power-side edge
 BOARD_U, BOARD_V, STACK = 68.58, 53.34, 32.5
-HOLES = [(13.97, 2.54), (15.24, 50.80), (66.04, 7.62), (66.04, 35.56)]
+HOLES = [(14.75, 2.54), (14.75, 50.80), (66.04, 7.62), (66.04, 35.56)]   # right pair: Uno R3; USB-end pair: measured
 FLAT_HOLE = 1                                  # index of the post next to the SCL/SDA header
-USB_Y, USB_Z = -34.0, ZTOP - 39.8
+NO_SLOT_HERE = (26.0, -34.0, ZTOP - 39.8)      # the box has no USB cable slot: the lid stays solid at this point
 POWER_XY, SWITCH_XY = (-17.55, -46.81), (13.05, -43.81)
 X_MF, YC, Z_AXIS = 15.5, (28.0, -28.0), 43.3   # slide module placement
 TAIL_MATRIX = [[-1, 0, 0, 301.3], [0, -1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
@@ -119,15 +119,15 @@ def mesh_ok(path, bodies=1):
 
 
 def main():
-    expected = [PRINT / n for n in ('electronics_box_esp32.stl', 'pump_body.stl', 'chip_holder.stl',
-                                    'pusher_print_two.stl', 'test_board_holes.stl', 'test_screw_pilot.stl',
-                                    'test_slide_fit.stl')]
-    expected += [CAD / n for n in ('electronics_box_esp32.step', 'pump_body.step', 'motor_nema17.step',
-                                   'slide_module_standin.step', 'assembly.step')]
+    printed = ('pump_body', 'electronics_box_esp32', 'pusher', 'chip_holder')
+    expected = [PRINT / f'{n}.stl' for n in printed] + [CAD / f'{n}.step' for n in printed]
+    expected += [CAD / n for n in ('motor_nema17.step', 'slide_module_standin.step', 'assembly.step')]
     missing = [str(p.relative_to(HW)) for p in expected if not p.exists()]
     check('all files exported', not missing, ', '.join(missing))
     if missing:
         return
+    extra = sorted(p.name for p in PRINT.iterdir() if p.name not in {f'{n}.stl' for n in printed})
+    check('print folder holds exactly the four printed parts', not extra, ', '.join(extra))
 
     # ---- electronics box ----
     box_solids = read_step(CAD / 'electronics_box_esp32.step')
@@ -183,7 +183,6 @@ def main():
     for name, gauge in [
         ('12 V jack hole takes 7.8', cylinder_z(*POWER_XY, SEAT - 0.5, SEAT + 4, 3.9)),
         ('switch hole takes 12.3', cylinder_z(*SWITCH_XY, SEAT - 0.5, SEAT + 4, 6.15)),
-        ('USB slot is open', box(22.0, 30.0, USB_Y - 7.8, USB_Y + 7.8, USB_Z - 4.8, USB_Z + 4.8)),
         ('lid vents are open', None),
         ('top vents are open', None),
     ]:
@@ -195,9 +194,7 @@ def main():
             v = overlap([gauge], [esp_box])
         check(name, v < 0.001, f'{v:.3f} mm3 in the way')
     check('lid is solid behind the board', inside(esp_box, (24.5, 0.0, 110.0)))
-    plug = box(11.95 - 4, 11.95 + 4, Y0 - 18, Y0 - 0.01, USB_Z - 5.5, USB_Z + 5.5)
-    v = overlap([plug], [esp_box] + fixation)
-    check('straight micro-USB plug fits', v < 0.001, f'{v:.3f} mm3')
+    check('no USB cable slot in the box (the board is flashed before it goes in)', inside(esp_box, NO_SLOT_HERE))
 
     # ---- slides, holder, pushers ----
     v = overlap(slides, fixation)
@@ -212,7 +209,7 @@ def main():
            if abs(trimesh.load_mesh(p).bounds[0][2]) > 0.01]
     check('every print file sits on the bed', not off, ', '.join(off))
     holder = mesh_ok(PRINT / 'chip_holder.stl')
-    push = mesh_ok(PRINT / 'pusher_print_two.stl')
+    push = mesh_ok(PRINT / 'pusher.stl')
 
     def tri_solid(mesh_obj, m):
         mesh_obj = mesh_obj.copy()
@@ -230,18 +227,18 @@ def main():
             vol = 0.0 if hit.is_empty else abs(hit.volume)
             check(f'pusher at X {left} (y {yc:+.0f}) clears the chip holder', vol < 0.5, f'{vol:.3f} mm3')
 
-    # ---- test prints ----
-    plate = trimesh.load_mesh(PRINT / 'test_board_holes.stl')
-    for i, (u, w) in enumerate(HOLES):
-        r = np.hypot(plate.vertices[:, 0] - u, plate.vertices[:, 1] - w)
-        check(f'hole plate has hole {i + 1} in place', bool(np.sum(np.abs(r - 1.6) < 0.03) > 16) and r.min() > 1.5)
-    mesh_ok(PRINT / 'test_board_holes.stl')
-    mesh_ok(PRINT / 'test_screw_pilot.stl')
-    mesh_ok(PRINT / 'test_slide_fit.stl', bodies=4)
+    # ---- every printed part has a print file and a CAD file, and they agree ----
+    for name in printed:
+        cad_solids = read_step(CAD / f'{name}.step')
+        stl_mesh = trimesh.load_mesh(PRINT / f'{name}.stl')
+        one = len(cad_solids) == 1 and BRepCheck_Analyzer(cad_solids[0]).IsValid()
+        same = one and abs(stl_mesh.volume - volume(cad_solids[0])) / volume(cad_solids[0]) < 0.005
+        check(f'{name}: STL and STEP are the same shape', same,
+              f'{len(cad_solids)} solids, STL {stl_mesh.volume:.0f} mm3' + (f', STEP {volume(cad_solids[0]):.0f} mm3' if one else ''))
 
     # ---- assembly file ----
     whole = read_step(CAD / 'assembly.step')
-    check('assembly holds all 65 solids', len(whole) == 65, f'{len(whole)}')
+    check('assembly holds all 83 solids', len(whole) == 83, f'{len(whole)}')
     profiles = []
     for s in whole:
         bnd = Bnd_Box()
@@ -250,6 +247,74 @@ def main():
         if abs(x1 - x0 - 316.8) < 0.5:
             profiles.append(round((y0 + y1) / 2))
     check('assembly has a slide at each arm', sorted(profiles) == [-28, 28], str(profiles))
+
+    # ---- the six M3 screws that fix the slides to the pump body and the chip holder ----
+    # Typed here from the printed parts' slots and from the bought slide's groove (measured on a CAD file of the slide).
+    holder_cad = [moved(h, standing) for h in read_step(CAD / 'chip_holder.step')]
+    for name, wall, x, mid in [('pump body arm', fixation, 55.0, 18.8), ('chip holder wall, near slot', holder_cad, 276.3, 18.35),
+                               ('chip holder wall, far slot', holder_cad, 329.5, 18.35)]:
+        for side in (-1, 1):
+            y = 51.6 * side
+            open_ok = not any(inside(w, (px, y, pz)) for w in wall for px, pz in [(x, mid), (x - 8.5, mid), (x + 8.5, mid)])
+            shut_ok = all(any(inside(w, (px, y, pz)) for w in wall) for px, pz in
+                          [(x, mid - 3.0), (x, mid + 3.0), (x - 10.6, mid), (x + 10.6, mid)])
+            check(f'{name}, side {side:+d}: slot open, wall closed around it', open_ok and shut_ok)
+    bridge = [any(inside(w, (302.9, 51.6 * side, 18.35)) for w in holder_cad) for side in (-1, 1)]
+    check('chip holder: a solid bridge between its two slots, on both walls', all(bridge))
+
+    in_slide = lambda point: any(inside(piece, point) for piece in slide)
+    for z in (100.0, 40.0):                                # 40 is under the bearing seat: the groove stays open there too
+        for side in (-1, 1):
+            solid_at = [(side * 20.75, -27.3, z), (side * 20.75, -21.4, z), (side * 18.0, -20.0, z),
+                        (side * 18.0, -28.6, z), (side * 16.0, -24.35, z)]
+            empty_at = [(side * 20.75, -24.35, z), (side * 18.0, -24.35, z), (side * 18.0, -27.8, z),
+                        (side * 18.0, -20.9, z), (side * 21.2, -24.35, z)]
+            ok = all(in_slide(q) for q in solid_at) and not any(in_slide(q) for q in empty_at)
+            check(f'slide T-slot at z {z:.0f}, side {side:+d}: 4.2 opening, 1.5 lip, 7.5 x 3.5 cavity', ok)
+
+    def extent(solid):
+        bnd = Bnd_Box()
+        BRepBndLib.AddOptimal_s(solid, bnd, False, False)
+        return bnd.Get()                                   # x0, y0, z0, x1, y1, z1
+
+    def find(size):
+        return [piece for piece in whole if all(abs((hi - lo) - want) < 0.02 for lo, hi, want in
+                zip(extent(piece)[:3], extent(piece)[3:], size))]
+
+    screws, washers, nuts = find((5.5, 10.1, 5.5)), find((7.0, 0.5, 7.0)), find((6.351, 2.4, 5.5))
+    check('six M3 x 8 screws, six washers, six nuts', (len(screws), len(washers), len(nuts)) == (6, 6, 6),
+          f'{len(screws)} / {len(washers)} / {len(nuts)}')
+
+    def where(piece):
+        x0, y0, z0, x1, y1, z1 = extent(piece)
+        return round((x0 + x1) / 2, 1), 1 if y0 + y1 > 0 else -1, (z0 + z1) / 2
+
+    fixes = {key: [piece for piece in group if where(piece)[:2] == key]
+             for group in [screws] for key in sorted({where(q)[:2] for q in group})}
+    wanted = [(55.0, -1), (55.0, 1), (276.3, -1), (276.3, 1), (329.5, -1), (329.5, 1)]
+    check('one fix on each arm, two on each chip holder wall, at the slot centres', sorted(fixes) == wanted, str(sorted(fixes)))
+    heights = [abs(where(q)[2] - 18.6) for q in screws + washers + nuts]
+    check('every fix at height 18.6', max(heights) < 0.01, f'worst {max(heights):.3f}')
+
+    GROOVE_FLOOR, LIP_INSIDE = 44.5, 48.0                  # |Y| of the groove's bottom and of the lip's inner face
+    slot_gap, resting, seated, engaged, to_floor, strays = [], [], [], [], [], []
+    for key in wanted:
+        wall = fixation if key[0] < 100 else holder_cad
+        mine = lambda group: [q for q in group if where(q)[:2] == key][0]
+        screw, washer, nut = mine(screws), mine(washers), mine(nuts)
+        slot_gap.append(distance([screw], wall))
+        resting.append(distance([washer], wall) + overlap([washer], wall))
+        seated.append(distance([nut], slides) + overlap([nut], slides))
+        tip = extent(screw)[1] if key[1] > 0 else -extent(screw)[4]          # |Y| of the screw's inner end
+        engaged.append(LIP_INSIDE - tip)
+        to_floor.append(tip - GROOVE_FLOOR)
+        strays.append(overlap([screw, washer, nut], wall + slides) + overlap([nut], [screw]) + overlap([washer], [screw]))
+    check('screws clear the slots and the groove opening by 0.2', min(slot_gap) >= 0.2, f'least {min(slot_gap):.3f}')
+    check('each washer rests on the wall it clamps', max(resting) < 0.01, f'worst {max(resting):.4f}')
+    check('each nut sits in the groove against the lip', max(seated) < 0.01, f'worst {max(seated):.4f}')
+    check('screws go through the nut (2 mm of thread) and stop 0.5 short of the groove floor',
+          min(engaged) >= 2.0 and min(to_floor) >= 0.5, f'thread in nut {min(engaged):.2f}, gap to floor {min(to_floor):.2f}')
+    check('screws, washers and nuts cut into nothing', sum(strays) < 0.001, f'{sum(strays):.4f} mm3')
 
     # ---- nothing that must not be published ----
     bad = []

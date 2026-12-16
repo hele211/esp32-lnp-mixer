@@ -22,14 +22,16 @@ def layout(pump_body, esp_box, pusher):
     return [
         ('pump_body', 'Pump body', [('Pump body', pump_body, cad.FIXATION_COLOR)], [None]),
         ('box', 'Electronics box', [('Electronics box (ESP32)', esp_box, '#8FA6C2')], [None]),
-        ('board', 'ESP32, CNC shield and drivers', parts.board_stack(), [None]),
-        ('board_screws', 'Board screws, M3 x 8', parts.board_screws(), [None]),
+        ('esp', 'ESP32 (D1 R32)', parts.esp_board(), [None]),
+        ('esp_screws', 'ESP32 screws, M3 x 8', parts.board_screws(), [None]),
+        ('shield', 'CNC shield and drivers', parts.shield_stack(), [None]),
         ('slides', 'Ball-screw slide', parts.slide_standin(), modules),
         ('motors', 'NEMA 17 motor', parts.motor(), modules),
         ('pushers', 'Pusher', [('Pusher', pusher, '#3F7FC4')], [parts.pusher_placement(yc) for yc in parts.YC]),
         ('pusher_screws', 'Pusher screws, M4 x 12',
          [(f'M4 x 12 flat-head screw {i + 1}', s, SCREW) for i, s in enumerate(screws)], [None]),
         ('holder', 'Chip holder', [('Chip holder', parts.chip_holder(), '#D9893D')], [parts.TAIL_MATRIX]),
+        ('slide_screws', 'Slide screws, washers and nuts, M3', parts.slide_fixes(), [None]),
     ]
 
 
@@ -96,19 +98,20 @@ def main():
     step_group(parts.motor(), 'motor_nema17.step', 'NEMA 17 motor (simplified)')
     step_group(parts.slide_standin(), 'slide_module_standin.step', 'Ball-screw slide, 200 mm (stand-in)')
 
+    # The chip holder and the pusher start as meshes: the STEP files hold the same shapes as solids.
     holder = trimesh.load_mesh(parts.INPUTS / 'chip_holder.stl')
     holder.apply_translation([0, 0, -holder.bounds[0][2]])
     holder.export(PRINT / 'chip_holder.stl')
     print('print/chip_holder.stl', flush=True)
+    step_solid(parts.mesh_solid(holder), 'chip_holder.step', 'Chip holder', '#D9893D')
+
     pusher = parts.pusher_mesh()
-    pusher.export(PRINT / 'pusher_print_two.stl')
-    print('print/pusher_print_two.stl', flush=True)
+    pusher.export(PRINT / 'pusher.stl')
+    print('print/pusher.stl', flush=True)
+    pusher_solid = parts.mesh_solid(pusher)
+    step_solid(pusher_solid, 'pusher.step', 'Pusher', '#3F7FC4')
 
-    stl(parts.board_hole_plate(), 'test_board_holes.stl')
-    stl(parts.screw_pilot_coupon(), 'test_screw_pilot.stl')
-    stl(parts.slide_fit_coupon(), 'test_slide_fit.stl')
-
-    step_assembly(layout(pump_body, esp_box, parts.mesh_solid(pusher)), 'assembly.step')
+    step_assembly(layout(pump_body, esp_box, pusher_solid), 'assembly.step')
 
 
 if __name__ == '__main__':

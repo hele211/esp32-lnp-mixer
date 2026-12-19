@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="880" height="400" viewBox="0 0 880 400" role="img" aria-labelledby="title desc">
+  <title id="title">CNC Shield V3 jumper positions for 1/16 stepping with an A4988</title>
+  <desc id="desc">View the shield from above with its motor power terminal at bottom left.
+    Between the two long socket strips, connect the two pins in each column separately.
+    M0 selects MS1, M1 selects MS2 and M2 selects MS3. Repeat on the other pump.</desc>
+  <defs>
+    <g id="socket">
+      <rect x="-16" y="-16" width="32" height="256" rx="4" fill="#24272c"/>
+      <path d="M0 -9V233" stroke="#555960" stroke-width="18" stroke-dasharray="18 14"/>
+      <path d="M0 -6V232" stroke="#0a0e14" stroke-width="12" stroke-dasharray="12 20"/>
+    </g>
+    <g id="pair">
+      <rect x="-17" y="-17" width="34" height="78" rx="5" fill="#ffcf52" stroke="#643801" stroke-width="1.5"/>
+      <path d="M0 0V44" stroke="#754508" stroke-width="6"/>
+      <g fill="#352610">
+        <rect x="-8" y="-8" width="16" height="16" rx="2"/>
+        <rect x="-8" y="36" width="16" height="16" rx="2"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="880" height="400" rx="12" fill="#f6f5ef"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#173230" text-anchor="middle">
+    <g font-size="24" font-weight="bold">
+      <text x="194" y="40">Under one A4988</text>
+      <text x="626" y="40">One cap per column</text>
+    </g>
+    <rect x="64" y="60" width="260" height="278" rx="8" fill="#a32e30"/>
+    <rect x="81" y="72" width="226" height="254" fill="none" stroke="#ffc9bb" stroke-width="2"/>
+    <use xlink:href="#socket" x="98" y="87"/>
+    <use xlink:href="#socket" x="290" y="87"/>
+    <text x="138" y="94" font-size="18" font-weight="bold" fill="white">EN</text>
+    <circle cx="194" cy="126" r="38" fill="#252929" stroke="#d4dada" stroke-width="4"/>
+    <circle cx="194" cy="126" r="30" fill="#c7cfce"/>
+    <path d="M174 126h40m-20 -20v40" stroke="#879593" stroke-width="3"/>
+    <rect x="126" y="198" width="136" height="119" rx="5" stroke="white" stroke-width="2" fill="#862127"/>
+    <g fill="white" font-size="17" font-weight="bold">
+      <text x="151" y="222">M0</text>
+      <text x="194" y="222">M1</text>
+      <text x="237" y="222">M2</text>
+    </g>
+    <use xlink:href="#pair" x="151" y="248"/>
+    <use xlink:href="#pair" x="194" y="248"/>
+    <use xlink:href="#pair" x="237" y="248"/>
+    <path d="M265 257H366L414 194H445" stroke="#13776e" stroke-width="4" fill="none"/>
+    <circle cx="265" cy="257" r="6" fill="white" stroke="#13776e" stroke-width="3"/>
+    <path d="M442 184L458 194L442 204Z" fill="#13776e"/>
+    <g font-weight="bold" font-size="28">
+      <text x="508" y="94">M0</text>
+      <text x="626" y="94">M1</text>
+      <text x="744" y="94">M2</text>
+    </g>
+    <use xlink:href="#pair" transform="translate(508 150) scale(2)"/>
+    <use xlink:href="#pair" transform="translate(626 150) scale(2)"/>
+    <use xlink:href="#pair" transform="translate(744 150) scale(2)"/>
+    <g font-size="23" font-weight="bold" fill="#0e695e">
+      <text x="508" y="310">MS1</text>
+      <text x="626" y="310">MS2</text>
+      <text x="744" y="310">MS3</text>
+    </g>
+    <g font-size="19">
+      <text x="194" y="374">Top view · Power terminal at lower left</text>
+      <text x="626" y="374">Repeat for the second driver.</text>
+    </g>
+  </g>
+</svg>

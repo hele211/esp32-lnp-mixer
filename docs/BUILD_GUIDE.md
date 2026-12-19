@@ -48,7 +48,7 @@ your build as the first one and test each stage before moving on.
 | M3 washers for those screws (7 mm across) | 6 |
 | M3 nuts for those screws (5.5 mm across the flats). They sit in the groove on the side of each slide | 6 |
 | M3 screws for the motors (usually M3, four per motor) | 8 |
-| Microstep jumpers (usually supplied with the shield) | 6 |
+| [Two-pin microstep jumper caps](#microstep-jumpers) (usually supplied with the shield) | 6 (3 per A4988) |
 
 Tools: a 3D printer, screwdrivers or hex keys, a small multimeter, hookup wire and a soldering iron for the jack
 and switch, a ruler or calipers, and a balance that reads to 0.01 g for calibration.
@@ -208,8 +208,27 @@ Keep 12 V off for all of this except the two checks in [Power](#power). USB goes
 
 ### Microstep jumpers
 
-Fit **all three** jumpers under both driver sockets before the drivers go in. That gives 1/16 microstepping, which
-the firmware's dose calculation assumes. A missing jumper makes the pump move several times too far.
+The firmware expects **1/16 stepping**. Fit **three jumper caps per driver**, six in total, before plugging in
+the A4988 modules.
+
+1. **Unplug both the 12 V supply and USB.** Look down at the CNC Shield V3 with the motor-power terminal at
+   the bottom left.
+2. Find the six pins marked **M0, M1, M2** between the two long socket strips under each driver
+   ([Y and Z on this build](#drivers-and-motors)). Leave the separate jumpers beside the power terminal alone.
+   If the markings differ from the [V3 layout on page 6](https://www.handsontec.com/dataspecs/module/A4988.pdf#page=6),
+   check your shield's schematic first.
+3. Fit **one cap per column**. Connect the top pin to the bottom pin under M0, repeat under M1 and M2, then
+   do the same in the other socket. Leave the drivers out until after the [power check](#power).
+
+![One A4988 socket viewed from above. Three separate vertical caps each connect the two pins under one label, M0, M1 or M2.](media/a4988-jumpers.svg)
+
+Removable caps are easiest to check. If you already soldered a bridge across the same two pads, that pair
+needs no cap. **Do not solder across a row or join all six pads together.**
+
+The three caps set the A4988 inputs MS1, MS2 and MS3 high for
+[1/16 stepping (Table 1)](https://www.allegromicro.com/~/media/Files/Datasheets/A4988-Datasheet.pdf#page=6).
+With all three pairs open on a standard shield, the driver defaults to full steps and can move **16 times
+farther than expected** for the same number of pulses.
 
 ### Power
 
@@ -300,8 +319,8 @@ tested on a bench. Assume software cannot release or disable the motors, and cut
    - If it moves away from the chip holder, switch 12 V off and turn that motor's plug round.
 6. Repeat step 5 for **mRNA**.
 7. **Check the distance.** Note the position on the page, hold **Advance** for a few seconds, release, and measure
-   how far the pusher really moved. The two should agree. If the real distance is 2, 4, 8 or 16 times larger, a
-   microstep jumper is missing.
+   how far the pusher really moved. Check both pumps. If either moves 2, 4, 8 or 16 times as far as shown,
+   disconnect 12 V and USB and check the [microstep jumpers](#microstep-jumpers) before continuing.
 8. **Check the stops.** While holding a jog button: release it, then on another try lock the phone, then close the
    page. Movement must stop each time. Confirm the 12 V switch stops everything.
 
@@ -356,7 +375,7 @@ See the [operating guide](OPERATING.md) for how control, stopping and messages w
 | The board restarts when the motors move | Supply too weak (it needs 12 V and 1 A), a loose power lead, or the driver current set too high |
 | A slide screw will not tighten | It is too long and has reached the bottom of the groove: use M3 x 8 |
 | A slide screw will not go through the slot and the groove | In the CAD the chip holder's slots sit about 0.6 mm below the groove's centre, so a 3 mm screw has only 0.25 mm to spare. File the top edge of the slot by half a millimetre |
-| Moves the wrong distance | Microstep jumpers |
+| Moves the wrong distance | Check the [three jumper pairs under each A4988](#microstep-jumpers) |
 | Moves the wrong way | Turn that motor's plug round, with 12 V off |
 | Steps are missed or erratic | Current limit and wiring first. The ESP32's 3.3 V signals are also slightly below the A4988's guaranteed "high" level when its logic runs from 5 V |
 | **Start run** is greyed out | The line under the button says why |

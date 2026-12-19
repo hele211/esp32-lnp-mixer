@@ -8,7 +8,8 @@ Printable parts and CAD for the pump. The boards sit in a box that slides into t
 > to adjust them after your first print.
 
 To build one, follow the [build guide](../docs/BUILD_GUIDE.md): it has the parts list, the flashing steps, the
-[print list](../docs/BUILD_GUIDE.md#3-print-the-parts), assembly and wiring.
+[print list](../docs/BUILD_GUIDE.md#3-print-the-parts), assembly and wiring. Before fitting the drivers, check
+the [diagram of the three jumper pairs under each A4988](../docs/BUILD_GUIDE.md#microstep-jumpers).
 
 **Four parts are printed: the pump body, the electronics box, the pusher (twice) and the chip holder.** The posts
 that hold the ESP32 board are part of the box, and nothing else is printed. Six M3 screws with washers and nuts fix

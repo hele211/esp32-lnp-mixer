@@ -50,7 +50,8 @@ stopped. When in doubt, use the switch.
 Do these on your own machine, unloaded where possible, and write down the results with the firmware version:
 
 - [ ] Each pump moves the right way, and the right one moves.
-- [ ] Commanded and measured travel agree.
+- [ ] Measured travel agrees with the display for both pumps. If it differs, check the
+      [microstep jumpers](BUILD_GUIDE.md#microstep-jumpers) before calibration.
 - [ ] You know where each carriage must not go, and nothing lets it get there unwatched.
 - [ ] The 12 V switch makes the machine safe, whatever the software is doing.
 - [ ] Movement stops as you expect when you release a button, drop Wi-Fi, close or reload the page, lock the phone

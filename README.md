@@ -24,9 +24,12 @@ earlier version of the web page, before the part files here were made, so yours 
 
 ## What you need
 
-A Wemos D1 R32 (ESP32), a CNC Shield V3, two A4988 drivers, two NEMA 17 motors, two 200 mm ball-screw slides, one
-12 V supply (it powers the ESP32 board and the motors) and a 3D printer. The
+A Wemos D1 R32 (ESP32), a CNC Shield V3, two A4988 drivers, six jumper caps, two NEMA 17 motors, two 200 mm
+ball-screw slides, one 12 V supply (it powers the ESP32 board and the motors) and a 3D printer. The
 [build guide](docs/BUILD_GUIDE.md#1-parts) has the full list.
+
+Before plugging in the drivers, [fit three jumper caps under each A4988](docs/BUILD_GUIDE.md#microstep-jumpers)
+to select **1/16 stepping**. The diagram shows which pins to connect.
 
 ![CAD model of the whole pump](hardware/preview/assembly.png)
 

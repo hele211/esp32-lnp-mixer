@@ -3,12 +3,18 @@
 A two-channel syringe pump that drives two liquids together at a set ratio and flow rate. It runs on an ESP32, and
 you control it from a phone or laptop through a web page the pump serves itself.
 
-[![Close-up of both pump pushers moving at different speeds, shown at 12× speed](docs/media/pump-run.gif)](https://github.com/hele211/esp32-lnp-mixer/releases/download/demo-v2/lnp-mixer-demo.mp4)
+**Full demo** · [Download the silent MP4 (24 seconds)](https://github.com/hele211/esp32-lnp-mixer/releases/download/demo-v2/lnp-mixer-demo.mp4)
 
-The loop shows both pushers moving at **12× speed**.
-[Watch the 24-second demo](https://github.com/hele211/esp32-lnp-mixer/releases/download/demo-v2/lnp-mixer-demo.mp4)
-to see the run from the first tap on the phone to the **Complete** screen. The video is silent and marks the
-section shown at 4× speed. The phone shows an earlier version of the interface.
+[![Full run from the first tap on the phone to the Complete screen](docs/media/pump-demo.webp)](https://github.com/hele211/esp32-lnp-mixer/releases/download/demo-v2/lnp-mixer-demo.mp4)
+
+The **4×** marker shows when the footage speeds up. The phone shows an earlier version of the interface.
+
+<details>
+<summary>Short preview · 4-second close-up at 12× speed</summary>
+
+![Close-up of the two pump pushers moving at different speeds](docs/media/pump-run.gif)
+
+</details>
 
 > **Status: early.** Nothing has been printed from the part files in this repository yet: they are checked in CAD
 > only. The firmware has software tests, but this version has not been through acceptance testing on the machine.

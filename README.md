@@ -10,8 +10,6 @@ The loop shows both pushers moving at **12× speed**.
 to see the run from the first tap on the phone to the **Complete** screen. The video is silent and marks the
 section shown at 4× speed. The phone shows an earlier version of the interface.
 
-[Earlier demo with sound](https://github.com/hele211/esp32-lnp-mixer/releases/download/demo-v1/lnp-mixer-demo.mp4) (36 seconds).
-
 > **Status: early.** Nothing has been printed from the part files in this repository yet: they are checked in CAD
 > only. The firmware has software tests, but this version has not been through acceptance testing on the machine.
 > For research and education only: not a medical device, and not for clinical or GMP use.
